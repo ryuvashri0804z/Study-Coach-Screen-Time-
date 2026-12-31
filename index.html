@@ -1,0 +1,336 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  
+  <title>Smart AI Study Focus & Eye-Strain Break Reminder</title>  
+  <style>  
+    :root {  
+      --bg: #f0fdf4;  
+      --card: #ffffff;  
+      --text: #14532d;  
+      --muted: #4b5563;  
+      --accent: #0d9488;  
+      --petal: #f472b6;  
+      --petal-inner: #fbcfe8;  
+      --panel: #f8fafc;  
+      --border: #cbd5e1;  
+      --btn-primary: #0d9488;  
+      --btn-text: #ffffff;  
+    }  
+    body.night-mode {  
+      --bg: #18120e;  
+      --card: #241b15;  
+      --text: #fef3c7;  
+      --muted: #d6bc9c;  
+      --accent: #f59e0b;  
+      --petal: #fbbf24;  
+      --petal-inner: #fde68a;  
+      --panel: #1c1510;  
+      --border: #443326;  
+      --btn-primary: #d97706;  
+      --btn-text: #fffbeb;  
+    }  
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }  
+    body {  
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;  
+      background: var(--bg); color: var(--text); padding: 16px; transition: 0.3s ease;  
+    }  
+    .app {  
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px;  
+      width: 100%; max-width: 460px; padding: 24px 20px; box-shadow: 0 12px 28px rgba(0,0,0,0.12);  
+    }  
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }  
+    .badge {  
+      background: rgba(13,148,136,0.15); color: var(--accent); padding: 4px 10px;  
+      border-radius: 99px; font-size: 0.75rem; font-weight: 700;  
+    }  
+    .mode-btn {  
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);  
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  
+    }  
+    h1 { font-size: 1.25rem; margin: 0 0 4px; color: var(--text); }  
+    p.sub { font-size: 0.84rem; color: var(--muted); margin: 0 0 14px; }  .controls-top { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }  
+input, select {  
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);  
+  background: var(--panel); color: var(--text); font-size: 0.88rem;  
+}  
+
+/* Quietly Blooming Lotus Stage */  
+.lotus-stage {  
+  background: var(--panel); border: 1px solid var(--border); border-radius: 16px;  
+  padding: 14px; text-align: center; margin-bottom: 14px; position: relative;  
+}  
+.time-pill {  
+  position: absolute; top: 10px; right: 12px; font-size: 0.8rem;  
+  color: var(--muted); font-weight: 600;  
+}  
+svg.lotus { width: 150px; height: 120px; overflow: visible; }  
+.petal {  
+  fill: var(--petal); opacity: 0.9; transform-origin: 100px 115px;  
+  transition: transform 0.6s ease;  
+}  
+.petal-inner { fill: var(--petal-inner); transform-origin: 100px 115px; transition: transform 0.6s ease; }  
+.status-text { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }  
+
+.btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }  
+.btn {  
+  padding: 10px 14px; border: none; border-radius: 10px; font-size: 0.86rem;  
+  font-weight: 700; cursor: pointer; transition: 0.2s;  
+}  
+.btn-start { background: var(--btn-primary); color: var(--btn-text); }  
+.btn-topic { background: #10b981; color: #052e16; }  
+.btn-demo { background: var(--panel); color: var(--text); border: 1px solid var(--border); }  
+
+.ai-card {  
+  background: var(--panel); border-left: 4px solid var(--accent); padding: 12px;  
+  border-radius: 10px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.4;  
+}  
+.ai-card strong { display: block; color: var(--accent); margin-bottom: 3px; }  
+
+.streaks {  
+  display: flex; justify-content: space-around; background: var(--panel);  
+  border: 1px solid var(--border); padding: 10px; border-radius: 12px; font-size: 0.82rem;  
+}  
+.streaks div span { display: block; font-size: 1.15rem; font-weight: 800; color: var(--accent); text-align: center; }  
+
+/* Full-Screen 20-Second Eye-Rest Screen */  
+#eyeRestOverlay {  
+  display: none; position: fixed; inset: 0; background: #064e3b; color: #ecfdf5;  
+  flex-direction: column; align-items: center; justify-content: center; text-align: center;  
+  padding: 24px; z-index: 100;  
+}  
+#eyeRestOverlay h2 { font-size: 1.7rem; margin: 0 0 8px; }  
+#restCounter { font-size: 4.5rem; font-weight: 800; color: #6ee7b7; margin: 12px 0; }  
+.ai-tip-box {  
+  background: rgba(0,0,0,0.25); padding: 14px 16px; border-radius: 12px;  
+  max-width: 380px; margin: 10px 0 18px; font-size: 0.92rem; line-height: 1.4;  
+}  
+.resume-btn {  
+  background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.35);  
+  padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600;  
+}
+
+  </style>  
+</head>  
+<body>  
+  <div class="app">  
+    <div class="top-bar">  
+      <span class="badge">Mindful Focus Workspace</span>  
+      <button class="mode-btn" id="themeBtn" onclick="toggleNightMode()">🌙 Night Eye Mode</button>  
+    </div>  <h1>AI Study Focus & Eye-Break Coach</h1>  
+<p class="sub">Stay focused while the lotus quietly blooms—never interrupted mid-question.</p>  
+
+<div class="controls-top">  
+  <input type="text" id="topicInput" placeholder="Current topic (e.g., Data Structures - 5 Questions)" />  
+  <select id="studyType" onchange="updateCoach()">  
+    <option value="reading">📖 PDF / Notes Reading (20 min cycle)</option>  
+    <option value="questions">✍️ Practice Questions / Coding (25 min cycle)</option>  
+    <option value="night">🌙 Late-Night Exam Revision (15 min strict eye care)</option>  
+  </select>  
+</div>  
+
+<div class="lotus-stage">  
+  <div class="time-pill" id="timerLabel">20:00</div>  
+  <svg class="lotus" viewBox="0 0 200 130">  
+    <!-- Outer Left & Right Petals -->  
+    <path id="pLeft2" class="petal" d="M100 115 C65 95, 55 55, 85 35 C95 55, 100 85, 100 115 Z" />  
+    <path id="pRight2" class="petal" d="M100 115 C135 95, 145 55, 115 35 C105 55, 100 85, 100 115 Z" />  
+    <!-- Mid Left & Right Petals -->  
+    <path id="pLeft1" class="petal-inner" d="M100 115 C75 90, 72 50, 92 28 C98 50, 100 85, 100 115 Z" />  
+    <path id="pRight1" class="petal-inner" d="M100 115 C125 90, 128 50, 108 28 C102 50, 100 85, 100 115 Z" />  
+    <!-- Center Bud Petal -->  
+    <path class="petal" d="M100 115 C84 85, 86 45, 100 22 C114 45, 116 85, 100 115 Z" />  
+    <!-- Calm Water Line -->  
+    <ellipse cx="100" cy="118" rx="48" ry="5" fill="rgba(13,148,136,0.25)" />  
+  </svg>  
+  <div class="status-text" id="statusMsg">Closed bud ready • Start your study block</div>  
+
+  <div class="btn-row">  
+    <button class="btn btn-start" id="startBtn" onclick="toggleTimer()">Start Study</button>  
+    <button class="btn btn-topic" onclick="completeTopic()">✅ Topic Completed</button>  
+    <button class="btn btn-demo" onclick="runQuickDemo()">⚡ 10s Bloom Demo</button>  
+  </div>  
+</div>  
+
+<div class="ai-card">  
+  <strong>🤖 AI Study & Eye-Care Coach</strong>  
+  <span id="coachText">Reading PDFs lowers your blink rate. Finish your topic cleanly, then take a 20-second eye rest!</span>  
+</div>  
+
+<div class="streaks">  
+  <div><span id="topicCount">0</span>Topics Completed</div>  
+  <div><span id="breakCount">0</span>Healthy Eye Breaks</div>  
+</div>
+
+  </div>    <!-- Full-Screen 20-Second Eye-Rest Overlay -->    <div id="eyeRestOverlay">  
+    <h2>🌸 Lotus Bloomed! Rest Your Eyes</h2>  
+    <p>Look away from the screen at an object <strong>20 feet away</strong>.</p>  
+    <div id="restCounter">20</div>  
+    <div class="ai-tip-box" id="breakAdvice">  
+      💡 AI Eye Exercise: Blink slowly 10 times and relax your shoulders before starting the next topic.  
+    </div>  
+    <button class="resume-btn" onclick="finishBreak(false)">Reset Bud & Continue</button>  
+  </div>    <script>  
+    const coachMessages = {  
+      reading: "Reading PDFs lowers your blink rate. Focus until the lotus blooms or tap 'Topic Completed' for a 20-second eye rest.",  
+      questions: "Solving practice questions requires deep focus. We won't interrupt mid-problem—tap 'Topic Completed' once you finish!",  
+      night: "Late-night screens strain eyes faster. Warm Night Mode is active with a shorter 15-minute eye-protection cycle."  
+    };  
+  
+    const breakTips = [  
+      "💡 AI Eye Exercise: Focus on a distant wall or window 20 feet away to relax eye-focusing muscles.",  
+      "💡 AI Eye Exercise: Close your eyes gently for 5 seconds, then blink slowly 10 times to refresh your eyes.",  
+      "💡 AI Posture Nudge: Sit up straight, roll your shoulders back, and take two deep breaths before your next topic."  
+    ];  
+  
+    let totalSeconds = 20 * 60;  
+    let remainingSeconds = totalSeconds;  
+    let timerInterval = null;  
+    let restInterval = null;  
+    let topicsDone = Number(localStorage.getItem("topicsDone") || 0);  
+    let breaksDone = Number(localStorage.getItem("breaksDone") || 0);  
+  
+    document.getElementById("topicCount").textContent = topicsDone;  
+    document.getElementById("breakCount").textContent = breaksDone;  
+  
+    function updateLotus(progress) {  
+      // progress goes from 0 (closed bud) to 1 (fully bloomed)  
+      const outerAngle = progress * 34;  
+      const innerAngle = progress * 18;  
+      document.getElementById("pLeft2").style.transform = `rotate(${-outerAngle}deg)`;  
+      document.getElementById("pRight2").style.transform = `rotate(${outerAngle}deg)`;  
+      document.getElementById("pLeft1").style.transform = `rotate(${-innerAngle}deg)`;  
+      document.getElementById("pRight1").style.transform = `rotate(${innerAngle}deg)`;  
+    }  
+  
+    function updateUI() {  
+      const m = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");  
+      const s = String(remainingSeconds % 60).padStart(2, "0");  
+      document.getElementById("timerLabel").textContent = `${m}:${s}`;  
+      const progress = Math.min(1, Math.max(0, 1 - remainingSeconds / totalSeconds));  
+      updateLotus(progress);  
+    }  
+  
+    function toggleNightMode() {  
+      const isNight = document.body.classList.toggle("night-mode");  
+      document.getElementById("themeBtn").textContent = isNight ? "☀️ Day Focus Mode" : "🌙 Night Eye Mode";  
+    }  
+  
+    function playSoftChime() {  
+      try {  
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();  
+        const osc = ctx.createOscillator();  
+        const gain = ctx.createGain();  
+        osc.type = "sine";  
+        osc.frequency.setValueAtTime(528, ctx.currentTime);  
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.0);  
+        osc.connect(gain);  
+        gain.connect(ctx.destination);  
+        osc.start();  
+        osc.stop(ctx.currentTime + 1.0);  
+      } catch (e) {}  
+    }  
+  
+    function updateCoach() {  
+      const mode = document.getElementById("studyType").value;  
+      document.getElementById("coachText").textContent = coachMessages[mode];  
+      if (mode === "night") {  
+        document.body.classList.add("night-mode");  
+        document.getElementById("themeBtn").textContent = "☀️ Day Focus Mode";  
+        totalSeconds = 15 * 60;  
+      } else if (mode === "questions") {  
+        totalSeconds = 25 * 60;  
+      } else {  
+        totalSeconds = 20 * 60;  
+      }  
+      resetSession();  
+    }  
+  
+    function resetSession() {  
+      clearInterval(timerInterval);  
+      timerInterval = null;  
+      document.getElementById("startBtn").textContent = "Start Study";  
+      remainingSeconds = totalSeconds;  
+      updateUI();  
+    }  
+  
+    function toggleTimer() {  
+      const btn = document.getElementById("startBtn");  
+      const topic = document.getElementById("topicInput").value.trim();  
+      document.getElementById("statusMsg").textContent = topic  
+        ? `Studying: ${topic} • Lotus blooming quietly`  
+        : "Focus Shield Active • Lotus blooming quietly";  
+  
+      if (timerInterval) {  
+        clearInterval(timerInterval);  
+        timerInterval = null;  
+        btn.textContent = "Resume";  
+      } else {  
+        btn.textContent = "Pause";  
+        timerInterval = setInterval(() => {  
+          remainingSeconds--;  
+          updateUI();  
+          if (remainingSeconds <= 0) {  
+            clearInterval(timerInterval);  
+            timerInterval = null;  
+            btn.textContent = "Start Study";  
+            openEyeRest();  
+          }  
+        }, 1000);  
+      }  
+    }  
+  
+    function completeTopic() {  
+      clearInterval(timerInterval);  
+      timerInterval = null;  
+      document.getElementById("startBtn").textContent = "Start Study";  
+      updateLotus(1);  
+      topicsDone++;  
+      localStorage.setItem("topicsDone", topicsDone);  
+      document.getElementById("topicCount").textContent = topicsDone;  
+      document.getElementById("topicInput").value = "";  
+      document.getElementById("statusMsg").textContent = "Topic completed! Starting 20s eye rest...";  
+      setTimeout(openEyeRest, 400);  
+    }  
+  
+    function runQuickDemo() {  
+      clearInterval(timerInterval);  
+      timerInterval = null;  
+      document.getElementById("startBtn").textContent = "Start Study";  
+      totalSeconds = 10;  
+      remainingSeconds = 10;  
+      updateUI();  
+      toggleTimer();  
+    }  
+  
+    function openEyeRest() {  
+      playSoftChime();  
+      let restLeft = 20;  
+      document.getElementById("breakAdvice").textContent =  
+        breakTips[Math.floor(Math.random() * breakTips.length)];  
+      document.getElementById("restCounter").textContent = restLeft;  
+      document.getElementById("eyeRestOverlay").style.display = "flex";  
+  
+      restInterval = setInterval(() => {  
+        restLeft--;  
+        document.getElementById("restCounter").textContent = restLeft;  
+        if (restLeft <= 0) {  
+          finishBreak(true);  
+        }  
+      }, 1000);  
+    }  
+  
+    function finishBreak(completed) {  
+      clearInterval(restInterval);  
+      document.getElementById("eyeRestOverlay").style.display = "none";  
+      if (completed) {  
+        playSoftChime();  
+        breaksDone++;  
+        localStorage.setItem("breaksDone", breaksDone);  
+        document.getElementById("breakCount").textContent = breaksDone;  
+      }  
+      document.getElementById("statusMsg").textContent = "Fresh bud ready • Enter next topic";  
+      resetSession();  
+    }  
+  </script>  </body>  
+</html>  
